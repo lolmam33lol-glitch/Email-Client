@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Matthew's Email Client</title>
+<style>
+  body { margin: 0; font-family: Arial, sans-serif; display: flex; height: 100vh; background: #f0f2f5; }
+  .sidebar { width: 200px; background: #2c3e50; color: white; padding: 20px; box-sizing: border-box; }
+  .sidebar button { width: 100%; margin-bottom: 10px; padding: 10px; background: #34495e; border: none; color: white; cursor: pointer; }
+  .main { flex: 1; display: flex; flex-direction: column; }
+  .topbar { padding: 10px; background: #ecf0f1; display: flex; justify-content: space-between; align-items: center; }
+  .topbar input { width: 200px; padding: 5px; }
+  .emails { flex: 1; overflow-y: auto; padding: 10px; }
+  .email { background: white; margin-bottom: 10px; padding: 10px; border-radius: 5px; cursor: pointer; }
+  .modal { display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; width: 400px; padding: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); border-radius: 10px; z-index: 10; }
+  .modal input, .modal textarea { width: 100%; margin-bottom: 10px; padding: 5px; box-sizing: border-box; }
+  .overlay { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.5); z-index: 5; }
+</style>
+
+<!-- EmailJS -->
+<script type="text/javascript" src="https://cdn.emailjs.com/dist/email.min.js"></script>
+<script type="text/javascript">
+  (function(){
+    emailjs.init("CzkvfqZVixvGftwQ7"); // your public key
+  })();
+</script>
+
+</head>
+<body>
+
+<div class="sidebar">
+  <button onclick="openCompose()">Compose</button>
+  <button onclick="filterEmails('inbox')">Inbox</button>
+  <button onclick="filterEmails('sent')">Sent</button>
+  <button onclick="filterEmails('drafts')">Drafts</button>
+  <button onclick="filterEmails('trash')">Trash</button>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <h3>Email Client</h3>
+    <input type="text" id="search" placeholder="Search..." oninput="searchEmails()">
+  </div>
+  <div class="emails" id="emailList"></div>
+</div>
+
+<div class="overlay" id="overlay"></div>
+<div class="modal" id="composeModal">
+  <h3>Compose Email</h3>
+  <input type="text" id="to" placeholder="To">
+  <input type="text" id="subject" placeholder="Subject">
+  <textarea id="body" rows="6" placeholder="Body"></textarea>
+  <button onclick="sendEmail()">Send</button>
+  <button onclick="closeCompose()">Cancel</button>
+</div>
+
+<script>
+  const emails = [
+
+  ];
+
+  let currentFolder = 'inbox';
+
+  function renderEmails() {
+    const list = document.getElementById('emailList');
+    list.innerHTML = '';
+    emails.filter(e => e.folder === currentFolder).forEach(email => {
+      const div = document.createElement('div');
+      div.className = 'email';
+      div.innerHTML = `<strong>${email.from}</strong> - ${email.subject}<p>${email.body}</p>`;
+      list.appendChild(div);
+    });
+  }
+
+  function filterEmails(folder) {
+    currentFolder = folder;
+    renderEmails();
+  }
+
+  function searchEmails() {
+    const query = document.getElementById('search').value.toLowerCase();
+    const list = document.getElementById('emailList');
+    list.innerHTML = '';
+    emails.filter(e => e.folder === currentFolder && 
+      (e.subject.toLowerCase().includes(query) || e.from.toLowerCase().includes(query) || e.body.toLowerCase().includes(query))
+    ).forEach(email => {
+      const div = document.createElement('div');
+      div.className = 'email';
+      div.innerHTML = `<strong>${email.from}</strong> - ${email.subject}<p>${email.body}</p>`;
+      list.appendChild(div);
+    });
+  }
+
+  function openCompose() {
+    document.getElementById('composeModal').style.display = 'block';
+    document.getElementById('overlay').style.display = 'block';
+  }
+
+  function closeCompose() {
+    document.getElementById('composeModal').style.display = 'none';
+    document.getElementById('overlay').style.display = 'none';
+  }
+
+  function sendEmail() {
+    const to = document.getElementById('to').value;
+    const subject = document.getElementById('subject').value;
+    const body = document.getElementById('body').value;
+
+    if(to && subject && body){
+      const templateParams = {
+        to_email: to,
+        subject: subject,
+        message: body
+      };
+
+      emailjs.send('service_045hdnd', 'template_ewdgyvd', templateParams)
+        .then(response => {
+          console.log('Email sent successfully!', response.status, response.text);
+          emails.push({id:emails.length+1, folder:'sent', from:'you@example.com', subject, body});
+          closeCompose();
+          filterEmails('sent');
+        }, error => {
+          console.error('Failed to send email:', error);
+          alert('Error sending email!');
+        });
+    } else {
+      alert('Fill all fields!');
+    }
+  }
+
+  renderEmails();
+</script>
+
+</body>
+</html>
