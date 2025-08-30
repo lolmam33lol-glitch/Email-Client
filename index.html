@@ -19,8 +19,8 @@
 </style>
 
 <!-- EmailJS -->
-<script type="text/javascript" src="https://cdn.emailjs.com/dist/email.min.js"></script>
-<script type="text/javascript">
+<script src="https://cdn.emailjs.com/dist/email.min.js"></script>
+<script>
   (function(){
     emailjs.init("CzkvfqZVixvGftwQ7"); // your public key
   })();
@@ -34,6 +34,102 @@
   <button onclick="filterEmails('inbox')">Inbox</button>
   <button onclick="filterEmails('sent')">Sent</button>
   <button onclick="filterEmails('drafts')">Drafts</button>
+  <button onclick="filterEmails('trash')">Trash</button>
+</div>
+
+<div class="main">
+  <div class="topbar">
+    <h3>Email Client</h3>
+    <input type="text" id="search" placeholder="Search..." oninput="searchEmails()">
+  </div>
+  <div class="emails" id="emailList"></div>
+</div>
+
+<div class="overlay" id="overlay"></div>
+<div class="modal" id="composeModal">
+  <h3>Compose Email</h3>
+  <input type="text" id="to" placeholder="To">
+  <input type="text" id="subject" placeholder="Subject">
+  <textarea id="body" rows="6" placeholder="Body"></textarea>
+  <button onclick="sendEmail()">Send</button>
+  <button onclick="closeCompose()">Cancel</button>
+</div>
+
+<script>
+  // Sandbox emails array
+  const emails = [];
+  let currentFolder = 'inbox';
+
+  function renderEmails() {
+    const list = document.getElementById('emailList');
+    list.innerHTML = '';
+    emails.filter(e => e.folder === currentFolder).forEach(email => {
+      const div = document.createElement('div');
+      div.className = 'email';
+      div.innerHTML = `<strong>${email.from}</strong> - ${email.subject}<p>${email.body}</p>`;
+      list.appendChild(div);
+    });
+  }
+
+  function filterEmails(folder) {
+    currentFolder = folder;
+    renderEmails();
+  }
+
+  function searchEmails() {
+    const query = document.getElementById('search').value.toLowerCase();
+    const list = document.getElementById('emailList');
+    list.innerHTML = '';
+    emails.filter(e => e.folder === currentFolder &&
+      (e.subject.toLowerCase().includes(query) || e.from.toLowerCase().includes(query) || e.body.toLowerCase().includes(query))
+    ).forEach(email => {
+      const div = document.createElement('div');
+      div.className = 'email';
+      div.innerHTML = `<strong>${email.from}</strong> - ${email.subject}<p>${email.body}</p>`;
+      list.appendChild(div);
+    });
+  }
+
+  function openCompose() {
+    document.getElementById('composeModal').style.display = 'block';
+    document.getElementById('overlay').style.display = 'block';
+  }
+
+  function closeCompose() {
+    document.getElementById('composeModal').style.display = 'none';
+    document.getElementById('overlay').style.display = 'none';
+  }
+
+  function sendEmail() {
+    const to = document.getElementById('to').value.trim();
+    const subject = document.getElementById('subject').value.trim();
+    const body = document.getElementById('body').value.trim();
+
+    if(!to || !subject || !body){
+      alert('Fill all fields!');
+      return;
+    }
+
+    const templateParams = { to_email: to, subject, message: body };
+
+    emailjs.send('service_045hdnd', 'template_ewdgyvd', templateParams)
+      .then(response => {
+        console.log('Email sent!', response.status, response.text);
+        emails.push({id:emails.length+1, folder:'sent', from:'you@example.com', subject, body});
+        closeCompose();
+        filterEmails('sent');
+      })
+      .catch(error => {
+        console.error('EmailJS Error:', error);
+        alert('Failed to send email. Check your Service ID, Template ID, Public Key, and Fastmail App Password.');
+      });
+  }
+
+  renderEmails();
+</script>
+
+</body>
+</html>
   <button onclick="filterEmails('trash')">Trash</button>
 </div>
 
